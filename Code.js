@@ -412,15 +412,15 @@ function registerNewStaff(formData) {
     
     // 💡 通常のWebアプリURLベースで個別URLを発行する
     var webAppUrl = ScriptApp.getService().getUrl();
-    // ▼ この行の末尾に "&openExternalBrowser=1" を追加
     var staffUrl = webAppUrl + "?page=staff&staffId=" + staffId + "&openExternalBrowser=1";
+    var staffStatus = formData.status || "有効";
     
     sheet.appendRow([
       staffId,
       formData.staffName,
-      formData.lineUserId || "", // LINE IDも確実に保存
+      formData.lineUserId || "",
       formData.assignedAccount,
-      "有効",
+      staffStatus,
       timestamp,
       staffUrl,
       formData.displayChar
