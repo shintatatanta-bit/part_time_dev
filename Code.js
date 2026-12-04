@@ -4589,3 +4589,25 @@ function removeArchiveTestData() {
     return { success: false, message: "削除エラー: " + e.message };
   }
 }
+
+/**
+ * 💡 [開発環境テスト用] 基準日 2026-10-01 未満を対象にドライラン（移動なし・件数確認）を実行
+ */
+function runArchiveTestDryRun() {
+  var res1 = archiveOldAttendanceAndShifts("2026-10-01", true);
+  var res2 = archiveOldLogs("2026-10-01", true);
+  Logger.log("出席・シフト dryRun: " + JSON.stringify(res1));
+  Logger.log("ログ dryRun: " + JSON.stringify(res2));
+  return { attendance: res1, logs: res2 };
+}
+
+/**
+ * 💡 [開発環境テスト用] 基準日 2026-10-01 未満を実際にアーカイブシートへ移動
+ */
+function runArchiveTestExecute() {
+  var res1 = archiveOldAttendanceAndShifts("2026-10-01", false);
+  var res2 = archiveOldLogs("2026-10-01", false);
+  Logger.log("出席・シフト 実行: " + JSON.stringify(res1));
+  Logger.log("ログ 実行: " + JSON.stringify(res2));
+  return { attendance: res1, logs: res2 };
+}
