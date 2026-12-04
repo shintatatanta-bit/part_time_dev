@@ -4108,3 +4108,41 @@ function saveImamuraAdvance(yearMonth, amount) {
     return { success: false, message: "保存エラー: " + e.message };
   }
 }
+
+function getEffectiveWagesMap(staffIds, yearMonth, half) {
+  var result = {};
+  (staffIds || []).forEach(function(sId) {
+    result[sId] = getEffectiveHourlyWage(sId, yearMonth, half);
+  });
+  return result;
+}
+
+/**
+ * 💡 指定年月のカレンダー表示に必要なデータを1回でまとめて取得する関数
+ */
+function getCalendarBundle(yearMonth) {
+  var holRes = getJapaneseHolidays(yearMonth);
+  var closedRes = getClosedDays(yearMonth);
+  var shiftRes = getShiftSchedule(yearMonth);
+  var freeRes = getFreeSchedules(yearMonth);
+
+  return {
+    success: true,
+    holidays: holRes && holRes.success ? holRes.holidays : {},
+    closedDays: closedRes && closedRes.success ? closedRes.closedDays : [],
+    shifts: shiftRes && shiftRes.success ? shiftRes.shifts : [],
+    freeSchedules: freeRes && freeRes.success ? freeRes.freeSchedules : []
+  };
+}
+
+/**
+ * 💡 指定スタッフ一覧の過去1か月間の未提出日を1回でまとめて取得する関数
+ */
+function getStaffPendingDatesMap(staffIds) {
+  var result = {};
+  (staffIds || []).forEach(function(sId) {
+    var res = getStaffPendingDates(sId);
+    result[sId] = (res && res.success && Array.isArray(res.pendingDates)) ? res.pendingDates : [];
+  });
+  return result;
+}
