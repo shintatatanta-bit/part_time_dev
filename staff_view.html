@@ -852,43 +852,6 @@
           .replace(/~/g, "～");
       }
 
-        function padHourTime(token) {
-          var t = token.trim();
-          var m = t.match(/^(\d{1,2})(?::(\d{1,2}))?$/);
-          if (!m) return null;
-          var hh = Number(m[1]);
-          var mm = m[2] !== undefined ? Number(m[2]) : 0;
-          if (hh < 0 || hh > 29 || mm < 0 || mm > 59) return null;
-          return hh + ":" + String(mm).padStart(2, "0");
-        }
-
-        // 「開始〜終了」（例: 9-15, 9~15, 9:30〜15:00）
-        var rangeMatch = normalized.match(/^(\d{1,2}(?::\d{1,2})?)\s*〜\s*(\d{1,2}(?::\d{1,2})?)(.*)$/);
-        if (rangeMatch) {
-          var startFormatted = padHourTime(rangeMatch[1]);
-          var endFormatted = padHourTime(rangeMatch[2]);
-          if (startFormatted && endFormatted) {
-            return startFormatted + "〜" + endFormatted + (rangeMatch[3] || "");
-          }
-        }
-
-        // 「開始〜」（例: 13~, 13〜, 9:30〜）
-        var startOnlyMatch = normalized.match(/^(\d{1,2}(?::\d{1,2})?)\s*〜\s*$/);
-        if (startOnlyMatch) {
-          var sFmt = padHourTime(startOnlyMatch[1]);
-          if (sFmt) return sFmt + "〜";
-        }
-
-        // 「〜終了」（例: ~14, 〜14, -14:30）
-        var endOnlyMatch = normalized.match(/^〜\s*(\d{1,2}(?::\d{1,2})?)(.*)$/);
-        if (endOnlyMatch) {
-          var eFmt = padHourTime(endOnlyMatch[1]);
-          if (eFmt) return "〜" + eFmt + (endOnlyMatch[2] || "");
-        }
-
-        return normalized;
-      }
-
       function loadStaffClosingData() {
         var staffId = document.getElementById('staffId').value;
         var ym = document.getElementById('staffClosingMonth').value;
