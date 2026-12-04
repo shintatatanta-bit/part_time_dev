@@ -766,18 +766,18 @@
         
         if (dates.length > 0) {
           html += '<div style="margin-top: 16px; margin-bottom: 8px; font-weight: bold; font-size: 0.85rem; color: var(--text-main); border-top: 1px dashed var(--border-color); padding-top: 12px;">';
-          html += '📝 選択した日ごとの伝達事項・備考';
+          html += '📝 選択した日ごとの伝達事項・備考（例: 9-15, 9~15, 13~）';
           html += '</div>';
         }
 
         dates.forEach(function(dStr) {
-          var dObj = new Date(dStr);
-          var displayDate = (dObj.getMonth() + 1) + '/' + dObj.getDate();
+          var parts = dStr.split('-');
+          var displayDate = Number(parts[1]) + '/' + Number(parts[2]);
           var currentMemo = escapeHtml(selectedDatesMap[dStr]);
           
           html += '<div style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; background: #f8fafc; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 6px;">';
           html += '<span style="font-weight: bold; width: 45px; color: var(--accent-color);">' + displayDate + '</span>';
-          html += '<input type="text" placeholder="伝達事項（任意）" value="' + currentMemo + '" ';
+          html += '<input type="text" placeholder="例: 9-15, 9~15, 13~" value="' + currentMemo + '" ';
           html += 'onchange="updateDailyMemo(\'' + dStr + '\', this.value)" style="flex-grow: 1; padding: 6px; margin: 0; font-size: 0.85rem; background: #fff;">';
           html += '</div>';
         });
@@ -786,7 +786,8 @@
 
       function updateDailyMemo(dateStr, val) {
         if (selectedDatesMap[dateStr] !== undefined) {
-          selectedDatesMap[dateStr] = val;
+          selectedDatesMap[dateStr] = normalizeShiftMemoInput(val);
+          renderDailyMemos();
         }
       }
 
@@ -804,7 +805,7 @@
         }
 
         var dailyRequests = datesArray.map(function(dStr) {
-          return { date: dStr, memo: selectedDatesMap[dStr] };
+          return { date: dStr, memo: normalizeShiftMemoInput(selectedDatesMap[dStr]) };
         });
 
         var ymVal = document.getElementById('targetMonth').value;
@@ -839,6 +840,53 @@
             }
           })
           .saveShiftPreferences(data);
+      }
+
+      function normalizeShiftMemoInput(rawText) {
+        if (!rawText) return "";
+        var text = String(rawText).trim();
+        if (!text) return "";
+
+        return text
+          .replace(/-/g, "－")
+          .replace(/~/g, "～");
+      }
+
+        function padHourTime(token) {
+          var t = token.trim();
+          var m = t.match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+          if (!m) return null;
+          var hh = Number(m[1]);
+          var mm = m[2] !== undefined ? Number(m[2]) : 0;
+          if (hh < 0 || hh > 29 || mm < 0 || mm > 59) return null;
+          return hh + ":" + String(mm).padStart(2, "0");
+        }
+
+        // 「開始〜終了」（例: 9-15, 9~15, 9:30〜15:00）
+        var rangeMatch = normalized.match(/^(\d{1,2}(?::\d{1,2})?)\s*〜\s*(\d{1,2}(?::\d{1,2})?)(.*)$/);
+        if (rangeMatch) {
+          var startFormatted = padHourTime(rangeMatch[1]);
+          var endFormatted = padHourTime(rangeMatch[2]);
+          if (startFormatted && endFormatted) {
+            return startFormatted + "〜" + endFormatted + (rangeMatch[3] || "");
+          }
+        }
+
+        // 「開始〜」（例: 13~, 13〜, 9:30〜）
+        var startOnlyMatch = normalized.match(/^(\d{1,2}(?::\d{1,2})?)\s*〜\s*$/);
+        if (startOnlyMatch) {
+          var sFmt = padHourTime(startOnlyMatch[1]);
+          if (sFmt) return sFmt + "〜";
+        }
+
+        // 「〜終了」（例: ~14, 〜14, -14:30）
+        var endOnlyMatch = normalized.match(/^〜\s*(\d{1,2}(?::\d{1,2})?)(.*)$/);
+        if (endOnlyMatch) {
+          var eFmt = padHourTime(endOnlyMatch[1]);
+          if (eFmt) return "〜" + eFmt + (endOnlyMatch[2] || "");
+        }
+
+        return normalized;
       }
 
       function loadStaffClosingData() {

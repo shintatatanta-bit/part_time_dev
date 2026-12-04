@@ -1132,8 +1132,14 @@ function saveShiftPreferences(data) {
     
     targetRequests.forEach(function(req) {
       var shiftId = "shift_" + Utilities.getUuid().substring(0, 8);
-      // E列に req.memo を追加保存
-      newRows.push([shiftId, req.date, staffId, staffName, req.memo || ""]);
+      var cleanMemo = String(req.memo || "").trim();
+      var m = cleanMemo.match(/^(\d{1,2})\s*[-~〜ー]\s*(\d{1,2})$/);
+      if (m) {
+        cleanMemo = Number(m[1]) + ":00〜" + Number(m[2]) + ":00";
+      }
+      // 先頭が記号だけの場合にスプレッドシートで数式扱いされないよう文字列で保存
+      var memoToSave = /^[=+\-@]/.test(cleanMemo) ? "'" + cleanMemo : cleanMemo;
+      newRows.push([shiftId, req.date, staffId, staffName, memoToSave]);
     });
     
     sheet.clearContents();
