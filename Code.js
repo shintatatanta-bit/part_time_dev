@@ -4500,3 +4500,92 @@ function archiveOldLogs(cutoffDateStr, dryRun) {
     return { success: false, message: "ログアーカイブエラー: " + e.message };
   }
 }
+
+/**
+ * 💡 [開発環境テスト用] 過去日付のダミーデータを各シートに追加する関数
+ * テスト後に必ず removeArchiveTestData() で削除してください。
+ */
+function seedArchiveTestData() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var tag = "test_arch_";
+    var added = { kintai: 0, shift: 0, history: 0, notif: 0 };
+
+    // 1. 申請データ（基準日 2026-10-01 より前: 2026-08-10、基準日以降: 2026-11-10）
+    var kSheet = ss.getSheetByName("申請データ");
+    if (kSheet) {
+      kSheet.appendRow([tag + "req_1", tag + "st_1", "テスト過去太郎", "2026-08-10", "09:00", "17:00", 60, 500, new Date("2026-08-10T18:00:00+09:00"), "製造"]);
+      kSheet.appendRow([tag + "req_2", tag + "st_1", "テスト直近太郎", "2026-11-10", "09:00", "17:00", 60, 500, new Date("2026-11-10T18:00:00+09:00"), "製造"]);
+      added.kintai = 2;
+    }
+
+    // 2. シフト予定（基準日 2026-10-01 より前: 2026-08-10、基準日以降: 2026-11-10）
+    var sSheet = ss.getSheetByName("シフト予定");
+    if (sSheet) {
+      sSheet.appendRow([tag + "sh_1", "2026-08-10", tag + "st_1", "テスト過去太郎", "テスト過去メモ"]);
+      sSheet.appendRow([tag + "sh_2", "2026-11-10", tag + "st_1", "テスト直近太郎", "テスト直近メモ"]);
+      added.shift = 2;
+    }
+
+    // 3. 連絡履歴（基準日 2026-10-01 より前: 2026-08-15、基準日以降: 2026-11-15）
+    var hSheet = ss.getSheetByName("連絡履歴");
+    if (hSheet) {
+      hSheet.appendRow([tag + "h_1", new Date("2026-08-15T10:00:00+09:00"), "テスト過去宛先", "過去のテスト連絡", "成功: 1件 / 失敗: 0件"]);
+      hSheet.appendRow([tag + "h_2", new Date("2026-11-15T10:00:00+09:00"), "テスト直近宛先", "直近のテスト連絡", "成功: 1件 / 失敗: 0件"]);
+      added.history = 2;
+    }
+
+    // 4. 希望通知ログ（基準日 2026-10-01 より前: 2026-08-20、基準日以降: 2026-11-20）
+    var nSheet = ss.getSheetByName("希望通知ログ");
+    if (nSheet) {
+      nSheet.appendRow([tag + "n_1", tag + "st_1", "テスト過去太郎", "2026-08", new Date("2026-08-20T10:00:00+09:00"), "既読", "過去通知"]);
+      nSheet.appendRow([tag + "n_2", tag + "st_1", "テスト直近太郎", "2026-11", new Date("2026-11-20T10:00:00+09:00"), "未読", "直近通知"]);
+      added.notif = 2;
+    }
+
+    return { success: true, added: added, message: "テストダミーデータを投入しました。" };
+  } catch (e) {
+    return { success: false, message: "投入エラー: " + e.message };
+  }
+}
+
+/**
+ * 💡 [開発環境テスト用] seedArchiveTestData() で入れた行を現役・アーカイブ両シートから削除する関数
+ */
+function removeArchiveTestData() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var tag = "test_arch_";
+    var sheetNames = [
+      "申請データ", "申請データ_アーカイブ",
+      "シフト予定", "シフト予定_アーカイブ",
+      "連絡履歴", "連絡履歴_アーカイブ",
+      "希望通知ログ", "希望通知ログ_アーカイブ"
+    ];
+    var removedCount = 0;
+
+    sheetNames.forEach(function(name) {
+      var sh = ss.getSheetByName(name);
+      if (!sh || sh.getLastRow() <= 1) return;
+      var vals = sh.getDataRange().getValues();
+      var kept = [vals[0]];
+      for (var i = 1; i < vals.length; i++) {
+        var idVal = String(vals[i][0] || "");
+        var staffIdVal = String(vals[i][1] || "");
+        if (idVal.indexOf(tag) === 0 || staffIdVal.indexOf(tag) === 0) {
+          removedCount++;
+        } else {
+          kept.push(vals[i]);
+        }
+      }
+      sh.clearContents();
+      if (kept.length > 0) {
+        sh.getRange(1, 1, kept.length, kept[0].length).setValues(kept);
+      }
+    });
+
+    return { success: true, removedCount: removedCount, message: "テストデータを " + removedCount + " 件削除しました。" };
+  } catch (e) {
+    return { success: false, message: "削除エラー: " + e.message };
+  }
+}
