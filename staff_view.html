@@ -184,7 +184,7 @@
 
         <div id="dailyMemoContainer" style="margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px;"></div>
 
-        <button type="button" onclick="submitPreferences()">シフト希望を送信する</button>
+        <button type="button" id="prefSubmitBtn" onclick="submitPreferences(this)">シフト希望を送信する</button>
       </div>
 
       <!-- 🔒 勤怠確認・確定ビュー -->
@@ -797,7 +797,7 @@
         if (countEl) countEl.innerText = '選択中の日数: ' + count + '日';
       }
 
-      function submitPreferences() {
+      function submitPreferences(btnEl) {
         var datesArray = Object.keys(selectedDatesMap);
         if (datesArray.length === 0) {
           alert('出勤希望日を1日以上選択してください。');
@@ -809,17 +809,20 @@
         });
 
         var ymVal = document.getElementById('targetMonth').value;
+        var staffId = document.getElementById('staffId').value;
+        var staffName = document.getElementById('staffNameVal').value;
 
         var data = {
-          staffId: document.getElementById('staffId').value,
-          staffName: document.getElementById('staffNameVal').value,
+          staffId: staffId,
+          staffName: staffName,
           yearMonth: ymVal,
           dailyRequests: dailyRequests,
           memo: ""
         };
 
-        var btn = event.target;
-        // 💡 【追加】ボタンを押した瞬間にすぐ非活性化
+        var btn = btnEl || document.getElementById('prefSubmitBtn') || document.querySelector('#viewPref button[onclick*="submitPreferences"]');
+        var loadingEl = document.getElementById('loadingOverlay');
+        if (loadingEl) loadingEl.style.display = 'flex';
         if (btn) {
           btn.disabled = true;
           btn.innerText = '送信中...';
@@ -827,6 +830,7 @@
 
         google.script.run
           .withSuccessHandler(function(res) {
+            if (loadingEl) loadingEl.style.display = 'none';
             showToast(res.message, res.success);
             if (res.success) {
               selectedDatesMap = {};
@@ -834,6 +838,14 @@
               renderDailyMemos();
               switchStaffTab('history');
             }
+            if (btn) {
+              btn.disabled = false;
+              btn.innerText = 'シフト希望を送信する';
+            }
+          })
+          .withFailureHandler(function(err) {
+            if (loadingEl) loadingEl.style.display = 'none';
+            alert('送信エラーが発生しました: ' + err.message);
             if (btn) {
               btn.disabled = false;
               btn.innerText = 'シフト希望を送信する';
