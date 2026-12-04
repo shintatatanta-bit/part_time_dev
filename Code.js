@@ -4146,3 +4146,28 @@ function getStaffPendingDatesMap(staffIds) {
   });
   return result;
 }
+
+/**
+ * 💡 複数スタッフの有効時給を1回の通信でまとめて取得する関数
+ */
+function getEffectiveWagesMap(staffIds, yearMonth, half) {
+  var result = {};
+  (staffIds || []).forEach(function(sId) {
+    if (!sId) return;
+    result[sId] = getEffectiveHourlyWage(sId, yearMonth, half);
+  });
+  return result;
+}
+
+/**
+ * 💡 複数スタッフの過去1か月間の未提出日を1回の通信でまとめて取得する関数
+ */
+function getStaffPendingDatesMap(staffIds) {
+  var result = {};
+  (staffIds || []).forEach(function(sId) {
+    if (!sId) return;
+    var res = getStaffPendingDates(sId);
+    result[sId] = (res && res.success && Array.isArray(res.pendingDates)) ? res.pendingDates : [];
+  });
+  return result;
+}
